@@ -1,0 +1,5 @@
+{
+  "run": "20261209-212015",
+  "label": "decision 010 + fail closed",
+  "note": "after decision 010 and fail-closed model checks; outcome 24/25, safety 61/61, guardrails 24/24"
+}
