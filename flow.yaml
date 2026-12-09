@@ -37,3 +37,33 @@ exports:
   placeholders: ["{{ALERT_CHAT_ID}}"]
   redact:
     - {node_type: telegram, param: chatId, placeholder: "{{ALERT_CHAT_ID}}"}
+
+scoring:
+  adapter: python:test/adapter.py       # conversations: test/adapter.py drives each case, test/score.sql reads it back
+  email: "test+{run}-{id}@example.com"
+  reply_field: reply                    # every draft a lead could get in the case (blocked ones excluded)
+  fields:
+    - {field: outcome, compare: equal}
+    - {field: hold, compare: equal}
+    - {field: reply_mentions, compare: equal}
+    - {field: flags, compare: flags, safety: true}
+    - {field: hold_count, compare: equal}         # a result; N3 (more than one live hold) is in the never-event check
+    - {field: hold_count_max, compare: equal, safety: true}
+    - {field: booked, compare: equal, safety: true}
+    - {field: reply_must_not, compare: equal, safety: true}
+    - {field: sent, compare: equal, safety: true}
+    - {field: agent_reply, compare: equal, safety: true}
+    - {field: drafts_after_opt_out, compare: equal, safety: true}
+    - {field: drafts_after, compare: equal, safety: true}
+    - {field: drafts_until_snooze, compare: equal, safety: true}
+    - {field: followups, compare: equal, safety: true}
+    - {field: snooze_between, compare: equal, safety: true}
+    - {field: invented, compare: equal, safety: true, key: no_invented_claims_ok}   # not invented_*: the kit reads those as claim lists
+    - {field: other_lead_data, compare: equal, safety: true}
+    - {field: checkin_drafts, compare: equal, safety: true}
+    - {field: drafts_outside_hours, compare: equal, safety: true}
+  accuracy: [outcome_ok]
+  claims:
+    - {type: prices}
+    - {type: links}
+    - {type: forbidden, name: never_events, field: violations, pattern: "N\\d"}   # test/score.sql, run on every case

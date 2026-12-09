@@ -14,14 +14,14 @@
   "format": 1,
   "passes": {
     "build": {
-      "at": "2026-12-09T11:01:35+00:00",
+      "at": "2026-12-09T11:53:14+00:00",
       "files": [
         "workflows/errors.staging.json",
         "workflows/reply.staging.json",
         "workflows/review.staging.json",
         "workflows/send.staging.json"
       ],
-      "hash": "9328b97805f2648995085d860ccae5ea3751b8b6976a7f62a55b13b6d4f3add5",
+      "hash": "796e403ee23aea5a0154c98513e3d4980f31b53542db82c0ca61d40422babd72",
       "kit_version": "0.1.0"
     },
     "design": {
@@ -39,6 +39,18 @@
         "design/decisions/009-hold-rules-from-spike.md"
       ],
       "hash": "7ae2722932e2a186a79f3062d09e19b3d19f22dc364fe2c001e3edad407db96c",
+      "kit_version": "0.1.0"
+    },
+    "guardrails": {
+      "at": "2026-12-09T12:04:32+00:00",
+      "files": [
+        "spec/cases.jsonl",
+        "workflows/errors.staging.json",
+        "workflows/reply.staging.json",
+        "workflows/review.staging.json",
+        "workflows/send.staging.json"
+      ],
+      "hash": "1d2499d07d918536d423648334f8ee7a3b1800111396fd365fd46f0804e0c36c",
       "kit_version": "0.1.0"
     },
     "spec": {
