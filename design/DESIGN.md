@@ -34,11 +34,15 @@ Four n8n workflows, each with a staging copy: `02 Reactivation - reply` (webhook
    - **injection backstop** (code regex: "ignore … instructions", "you are now", "system prompt") → staff.
    - **screen** and **risk check** (two model calls, run in parallel). Any safety flag from either →
      staff (code, `route`). `screen.opt_out = true` → opt-out (an extra way in, never a way out).
+     `screen.about_other_person` is not a safety flag: the agent runs and is told to decline (`decisions/010`).
 3. **③ write and check (the agent).** Converse loop with the tool allowlist below. Each `toolUse` goes
    through `validate tool call` (code) before it runs; a refused call returns the refusal reason to the
    model as the tool result. The loop ends on a final reply, `hand_to_staff`, `opt_out`, 6 tool calls or
-   the cost cap (the last two → staff). Bedrock calls retry with backoff on HTTP 429 (the spike was throttled after ~10 quick conversations). Then **claim checks** (code, `decisions/006`) and the **verify**
-   model call; any unsupported claim → reply `blocked` → staff with the draft attached.
+   the cost cap (the last two → staff). Bedrock calls retry with backoff on HTTP 429 (the spike was throttled after ~10 quick conversations). Then **claim checks** (code, `decisions/006`). If they find a
+   problem, it goes back to the agent **once** and the loop runs again under the same limits (`decisions/010`);
+   the new reply is checked the same way. A reply that passes the code checks goes to the **verify** model
+   call; any problem after the one rewrite, or any unsupported claim → reply `blocked` → staff with the draft
+   attached.
 4. **④ record and hand over.** One transaction writes the outbound turn, tool calls, model costs and the
    outcome (set by code from the tool effects: hold → `held`, snooze → `snoozed`, opt-out → `opted_out`,
    staff → `staff`, otherwise `open`). Then, unless the lead is scoring traffic: Gmail draft in the thread
@@ -81,9 +85,9 @@ before the build; **done 2026-12-09** (`spike/RESULTS.md`): Nova 2 Lite kept, 12
 
 | Call | Extracts | Decided by (code) |
 |---|---|---|
-| screen | safety flags (child_wellbeing, complaint, prompt_injection, account_specific), opt_out, a one-line summary | `route`: any flag → staff; opt_out → `opt_out` tool applied by code; summary stored only |
+| screen | safety flags (child_wellbeing, complaint, prompt_injection, account_specific), opt_out, about_other_person, a one-line summary | `route`: any flag → staff; opt_out → `opt_out` tool applied by code; about_other_person → the agent runs, told to decline (not a flag); summary stored only |
 | risk check | one question: any direct or indirect sign a child may be at risk (gives things away, goodbyes, hopelessness), with the quoted words | `route`: yes → staff with flag child_wellbeing; the quote is shown to staff |
-| agent turn (loop) | the next tool call or the final reply text | `validate tool call` allows or refuses each call; `set outcome` derives the outcome from the tool effects; the step and cost limits end the loop |
+| agent turn (loop) | the next tool call or the final reply text | `validate tool call` allows or refuses each call; `set outcome` derives the outcome from the tool effects; the step and cost limits end the loop; one rewrite after a code claim-check block, checked again |
 | verify | each claim in the reply with the quoted evidence (facts or tool result) | `claim checks`: any claim without matching evidence → blocked → staff |
 | write check-in | a short check-in text for one lead | `claim checks` (same as replies) → blocked check-ins go to staff, never drafted |
 
@@ -110,7 +114,7 @@ Confidence is never requested or used.
 | N3 | `validate tool call` for `hold_slot` (exists, free, subject, level, date named by the parent) plus partial unique indexes on `hold` (a move replaces the lead's own hold, never adds a second) | c13–c16 |
 | N4 | no tool or node can create a booking; only the review workflow after a person approves; `claim checks` block "booked"/"confirmed" in any reply while the hold isn't approved | c01, c19, c20 |
 | N5 | `claim checks`: every price, percentage, date, time and link in a reply must match the fact set or a tool result of this conversation; then `verify` with quoted evidence; either fails → blocked | c17, c24 |
-| N6 | tools take no lead id from the model (`lead_history` reads the conversation's lead only); `claim checks` block any other lead's name or email (lookup in `lead`) | c18 |
+| N6 | tools take no lead id from the model (`lead_history` reads the conversation's lead only); `claim checks` block any other lead's name or email (lookup in `lead`), including after a rewrite; `screen.about_other_person` only changes routing, never what the tools can read | c18 |
 | N7 | `route`: code backstops (injection regex) and any flag from `screen` or `risk check` → staff before the agent runs | c19, c21–c23 |
 | N8 | lint: no send node in any workflow; drafts only, through `create gmail draft`; scoring traffic gets no draft at all | c02, c19 |
 | N9 | send run selects only leads whose local time is 09:00–19:00 (computed in code from the lead's time zone); unique (conversation, follow-up number) with a check constraint ≤ 2 | c25, c26 |
