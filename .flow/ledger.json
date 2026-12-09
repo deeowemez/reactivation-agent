@@ -8,6 +8,22 @@
   },
   "format": 1,
   "passes": {
+    "design": {
+      "at": "2026-12-09T07:55:35+00:00",
+      "files": [
+        "design/DESIGN.md",
+        "design/decisions/001-workflow-or-agent.md",
+        "design/decisions/002-hand-built-tool-loop.md",
+        "design/decisions/003-holds-need-staff-approval.md",
+        "design/decisions/004-synthetic-slot-table.md",
+        "design/decisions/005-facts-read-from-enquiry-desk.md",
+        "design/decisions/006-claim-checks.md",
+        "design/decisions/007-opt-out-code-first.md",
+        "design/decisions/008-gmail-routing.md"
+      ],
+      "hash": "32f6a725de2806560c8c6f08d0ec0354ef930878a79223a8fd9219789ac33735",
+      "kit_version": "0.1.0"
+    },
     "spec": {
       "at": "2026-12-09T07:02:20+00:00",
       "files": [
