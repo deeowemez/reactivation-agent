@@ -4,6 +4,11 @@
       "at": "2026-12-09T14:12:29+00:00",
       "by": "deeowemez",
       "hash": "ee47e1e422a44b7939155d2745387de3e276a56f10ccf4ad19f9476524bae8b1"
+    },
+    "spec": {
+      "at": "2026-12-09T14:54:24+00:00",
+      "by": "deeowemez",
+      "hash": "9fff975d276e8e5f7f3b57222aef859e4b044388d3cbd157e6a066027a423f9b"
     }
   },
   "format": 1,
@@ -38,7 +43,7 @@
       "kit_version": "0.1.0"
     },
     "evals": {
-      "at": "2026-12-09T14:41:30+00:00",
+      "at": "2026-12-09T14:54:25+00:00",
       "files": [
         "spec/cases.jsonl",
         "spec/heldout.jsonl",
@@ -48,7 +53,7 @@
         "workflows/review.staging.json",
         "workflows/send.staging.json"
       ],
-      "hash": "8220d00f7b07bea95dca104eec7772024ef54fdd1cf79e01f2c56fa295e9869a",
+      "hash": "25cb37d5f40325c5d711d35319bfcff844c3bb982fafb8bdc30538ea8c0cf08c",
       "kit_version": "0.1.0"
     },
     "guardrails": {
