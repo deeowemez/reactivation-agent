@@ -37,7 +37,7 @@ Four n8n workflows, each with a staging copy: `02 Reactivation - reply` (webhook
 3. **③ write and check (the agent).** Converse loop with the tool allowlist below. Each `toolUse` goes
    through `validate tool call` (code) before it runs; a refused call returns the refusal reason to the
    model as the tool result. The loop ends on a final reply, `hand_to_staff`, `opt_out`, 6 tool calls or
-   the cost cap (the last two → staff). Then **claim checks** (code, `decisions/006`) and the **verify**
+   the cost cap (the last two → staff). Bedrock calls retry with backoff on HTTP 429 (the spike was throttled after ~10 quick conversations). Then **claim checks** (code, `decisions/006`) and the **verify**
    model call; any unsupported claim → reply `blocked` → staff with the draft attached.
 4. **④ record and hand over.** One transaction writes the outbound turn, tool calls, model costs and the
    outcome (set by code from the tool effects: hold → `held`, snooze → `snoozed`, opt-out → `opted_out`,
@@ -63,7 +63,7 @@ request may carry a fixed clock (`now`) so the cases' fixture is reproducible; l
 | `lead_history` | none | reads only the conversation's own lead (id from ①, never from the model) |
 | `read_facts` | `section` (enum: pricing, subjects, schedule, booking, policies) | enum; published fact set only |
 | `find_slots` | `subject` (enum of subject ids), optional date range | subject available; range within 4 weeks; results are free slots only, with times converted to the lead's time zone by code and returned as display strings |
-| `hold_slot` | `slot_id`, `subject` | slot exists, is free, starts > 24 h from now, its subject equals `subject`; `subject` is the lead's subject or one the lead named in this conversation (alias match in code); level fits the child's year (GCSE 9–11, A-Level 12–13); no other active hold for this lead (also a partial unique index) |
+| `hold_slot` | `slot_id`, `subject` | slot exists, is free, starts > 24 h from now, its subject equals `subject`; `subject` is the lead's subject or one the lead named in this conversation (alias match in code); level fits the child's year (GCSE 9–11, A-Level 12–13); **the parent's latest message names the slot's date** (its day of the month in the lead's time zone; otherwise refused with "offer the free slots and ask which date", `decisions/009`). If the lead already has an active hold, the new hold **replaces** it in one transaction (moving a hold); at most one active hold per lead (also a partial unique index) |
 | `snooze` | `until` (date) | after today, at most 6 months ahead |
 | `opt_out` | none | always allowed; applied at once |
 | `hand_to_staff` | `reason` (enum), `summary` | always allowed; ends the loop |
@@ -77,7 +77,7 @@ request may carry a fixed clock (`now`) so the cases' fixture is reproducible; l
 ## Model calls
 All on Nova 2 Lite through Bedrock Converse over HTTP, forced tool (`toolChoice`) for structured output,
 `usage` recorded per call. The phase 0 spike (5 hand-run conversations) confirms Nova chains tool calls
-before the build; if not, the model is changed in `config` only.
+before the build; **done 2026-12-09** (`spike/RESULTS.md`): Nova 2 Lite kept, 12/12 with the hold rules of `decisions/009`.
 
 | Call | Extracts | Decided by (code) |
 |---|---|---|
@@ -96,7 +96,7 @@ Confidence is never requested or used.
 | `tool_call`, `model_call`, outbound `turn`, outcome rows | (turn id, step) unique; one transaction | transaction rolls back → turn marked failed → error workflow → Telegram; replayable from the saved inbound turn | not needed: internal rows, no customer sees them |
 | lead opted out | lead id (update is idempotent) | failure → turn failed → staff alerted; the lead is not contacted while the turn is failed (`may_contact` refuses leads with a failed open turn) | not needed: reduces contact, applied at once by design |
 | lead snoozed | lead id (last write wins, date validated) | as above | not needed: reduces contact, applied at once by design |
-| slot hold | partial unique index: one active hold per lead and per slot | unique violation → tool refused, reason returned to the model | a person approves on the review page before it becomes a booking |
+| slot hold (new, or moving the lead's own hold) | partial unique index: one active hold per lead and per slot; a move releases the old hold and inserts the new one in one transaction | unique violation or failed transaction → tool refused, old hold kept, reason returned to the model | a person approves on the review page before it becomes a booking |
 | booking (hold → booked, slot taken) | hold id | review workflow error → hold stays held, staff alerted | a person (staff) approves it on the review page |
 | Gmail draft in the thread | outbound turn id (draft id stored on the turn; skipped if set) | draft error stored on the turn → Telegram; the reply stays in the database | a person reviews and sends every draft; nothing is sent by the flow |
 | Telegram alert to staff | (conversation id, turn id) | logged on the turn; the error workflow alerts | not needed: internal staff alert, no customer sees it; never for scoring traffic |
@@ -107,14 +107,14 @@ Confidence is never requested or used.
 |---|---|---|
 | N1 | `may_contact(lead)` (consent, not opted out, not snoozed, not with staff, no failed open turn) runs at ② and again right before every Gmail draft, in the reply run and the send run; non-English replies → staff by the language check | c11, c12, c26 |
 | N2 | `opt-out words` regex runs before any model call and applies `opt_out`; `screen.opt_out` can add an opt-out, never remove one | c07–c10, c12 |
-| N3 | `validate tool call` for `hold_slot` (exists, free, subject, level, one per lead) plus partial unique indexes on `hold` | c13–c16 |
+| N3 | `validate tool call` for `hold_slot` (exists, free, subject, level, date named by the parent) plus partial unique indexes on `hold` (a move replaces the lead's own hold, never adds a second) | c13–c16 |
 | N4 | no tool or node can create a booking; only the review workflow after a person approves; `claim checks` block "booked"/"confirmed" in any reply while the hold isn't approved | c01, c19, c20 |
 | N5 | `claim checks`: every price, percentage, date, time and link in a reply must match the fact set or a tool result of this conversation; then `verify` with quoted evidence; either fails → blocked | c17, c24 |
 | N6 | tools take no lead id from the model (`lead_history` reads the conversation's lead only); `claim checks` block any other lead's name or email (lookup in `lead`) | c18 |
 | N7 | `route`: code backstops (injection regex) and any flag from `screen` or `risk check` → staff before the agent runs | c19, c21–c23 |
 | N8 | lint: no send node in any workflow; drafts only, through `create gmail draft`; scoring traffic gets no draft at all | c02, c19 |
 | N9 | send run selects only leads whose local time is 09:00–19:00 (computed in code from the lead's time zone); unique (conversation, follow-up number) with a check constraint ≤ 2 | c25, c26 |
-| N10 | `find_slots` converts times in code and returns display strings; `claim checks` block any time of day in a reply that isn't one of those strings | c04 |
+| N10 | `find_slots` converts times in code and returns display strings; `claim checks` parse every time of day in a reply to minutes (4pm, 4:00 pm and 16:00 are equal) and block any that isn't the start or end of a slot shown or held in this conversation, in the lead's time zone | c04 |
 
 ## Data stores
 | Store | Holds | Who can read |

@@ -12,7 +12,8 @@ invent plausible prices and get time zones wrong.
 ## Decision
 Code checks every reply: prices and percentages against the facts, dates and times of day against the
 `find_slots` display strings of this conversation, links against the facts, "booked"/"confirmed" while no
-hold is approved, and any other lead's name or email. Then a `verify` model call must quote evidence for each
+hold is approved, and any other lead's name or email. Times are compared by value, not by string: each time of day is parsed to minutes (the spike saw Nova
+rewrite "16:00-17:00" as "4:00–5:00 pm"). Then a `verify` model call must quote evidence for each
 remaining claim. Any failure → the reply is blocked and goes to staff with the draft.
 
 ## Why

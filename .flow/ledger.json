@@ -1,10 +1,5 @@
 {
   "approvals": {
-    "design": {
-      "at": "2026-12-09T08:10:49+00:00",
-      "by": "deeowemez",
-      "hash": "32f6a725de2806560c8c6f08d0ec0354ef930878a79223a8fd9219789ac33735"
-    },
     "spec": {
       "at": "2026-12-09T07:52:50+00:00",
       "by": "deeowemez",
@@ -14,7 +9,7 @@
   "format": 1,
   "passes": {
     "design": {
-      "at": "2026-12-09T07:55:35+00:00",
+      "at": "2026-12-09T10:36:20+00:00",
       "files": [
         "design/DESIGN.md",
         "design/decisions/001-workflow-or-agent.md",
@@ -24,9 +19,10 @@
         "design/decisions/005-facts-read-from-enquiry-desk.md",
         "design/decisions/006-claim-checks.md",
         "design/decisions/007-opt-out-code-first.md",
-        "design/decisions/008-gmail-routing.md"
+        "design/decisions/008-gmail-routing.md",
+        "design/decisions/009-hold-rules-from-spike.md"
       ],
-      "hash": "32f6a725de2806560c8c6f08d0ec0354ef930878a79223a8fd9219789ac33735",
+      "hash": "7ae2722932e2a186a79f3062d09e19b3d19f22dc364fe2c001e3edad407db96c",
       "kit_version": "0.1.0"
     },
     "spec": {
