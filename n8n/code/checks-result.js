@@ -1,4 +1,3 @@
-// ③ any code problem or unsupported claim → the reply is blocked and goes to staff with the draft.
-const code = $('claim checks').first().json.problems || [];
+// ③ verify runs only on a reply that passed the code checks (decisions/010): any unsupported claim → blocked.
 const v = $('parse verify').first().json.unsupported || [];
-return [{ json: { blocked: [...code, ...v.map(c => 'unsupported: ' + c)] } }];
+return [{ json: { blocked: v.map(c => 'unsupported: ' + c) } }];

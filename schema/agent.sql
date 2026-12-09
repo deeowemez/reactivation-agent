@@ -144,8 +144,9 @@ begin
   elsif p_name = 'read_facts' then
     return case p_args ->> 'section'
       when 'pricing' then ((p_facts -> 'pricing')::jsonb || jsonb_build_object('not_listed',
-                             'The facts do not say what the subscription includes. Do not describe it: say only the '
-                             'price per subject per month. trial.includes is what the FREE TRIAL includes, not the subscription.'))::json
+                             'subscription_per_subject_per_month is the subscription price. The facts do not say what the '
+                             'subscription includes, so do not describe its contents. trial.includes is what the FREE TRIAL '
+                             'includes, not the subscription.'))::json
       when 'subjects' then p_facts -> 'subjects'
       when 'schedule' then json_build_object('weekly_slots', p_facts -> 'lesson_schedule' -> 'slots',
                              'timezone', p_facts -> 'lesson_schedule' -> 'timezone',
@@ -223,6 +224,10 @@ begin
       if v_why is null then
         begin
           v_result := run_tool(p_turn, u ->> 'name', u -> 'input', p_now, p_facts);
+          -- Converse needs an object in toolResult.json (read_facts(subjects) is a list)
+          if v_result is not null and json_typeof(v_result) <> 'object' then
+            v_result := json_build_object('items', v_result);
+          end if;
         exception when unique_violation then
           v_why := 'that slot was just taken; offer another free slot';   -- index caught a race (N3)
         end;
@@ -254,4 +259,23 @@ begin
   return json_build_object('turn_id', p_turn, 'done', v_done, 'ended_by', v_ended, 'final_text', v_text,
                            'steps', (select steps from turn where id = p_turn),
                            'messages', (select messages from turn where id = p_turn));
+end $$;
+
+-- decisions/010: one rewrite after a code claim-check block. The problems go back to the agent as a user
+-- message stored with the turn's messages (so the next agent_step keeps the conversation valid); the caller
+-- allows it once per turn. Returns the messages for the next request.
+create or replace function agent_rewrite(p_turn bigint, p_problems json) returns json language plpgsql as $$
+declare v_text text; v json;
+begin
+  select 'Your reply was not sent. The code checks found: ' || string_agg(x, '; ') ||
+         '. Rewrite the whole reply using only times, dates, prices and links that the tools showed in this '
+         'conversation, and do not repeat any time or date the parent suggested unless a tool showed it.'
+    into v_text from json_array_elements_text(p_problems) x;
+  update turn set messages = (select json_agg(e order by n) from (
+                                select e, n from json_array_elements(coalesce(messages, '[]')) with ordinality m(e, n)
+                                union all select json_build_object('role', 'user', 'content',
+                                                 json_build_array(json_build_object('text', v_text))), 1e9) x)
+   where id = p_turn
+  returning messages into v;
+  return json_build_object('messages', v, 'rewrite', true);
 end $$;

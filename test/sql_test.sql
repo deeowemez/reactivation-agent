@@ -152,6 +152,19 @@ begin
   assert (r ->> 'ok')::boolean and (select status from hold where lead_id = uk) = 'booked', 'approve → booked';
   assert (select outcome from conversation where id = c2) = 'booked', 'outcome booked';
 
+    -- decisions/010: a rewrite request is stored as a user message after the agent's last message
+  update turn set messages = '[{"role":"user","content":[{"text":"Saturday at 3pm?"}]},{"role":"assistant","content":[{"text":"Hi, we have slots on Saturdays at 3pm."}]}]'
+   where id = (select max(id) from turn);
+  r := agent_rewrite((select max(id) from turn), '["time \"3pm\" was not shown by a tool"]');
+  assert (r -> 'messages' -> -1 ->> 'role') = 'user', 'rewrite stored as a user message';
+  assert (r -> 'messages' -> -1 -> 'content' -> 0 ->> 'text') like '%time "3pm" was not shown%', 'rewrite carries the problems';
+  assert (r -> 'messages' -> -2 ->> 'role') = 'assistant', 'after the agent''s message';
+    -- a list result (read_facts subjects) reaches the model as an object (Converse rejects anything else)
+  update turn set steps = 0, messages = null where id = (select max(id) from turn);
+  r := agent_step((select max(id) from turn), '{"role":"assistant","content":[{"toolUse":{"toolUseId":"s","name":"read_facts","input":{"section":"subjects"}}}]}',
+                  'm', 1, 1, 0, now(), current_setting('t.facts')::json);
+  assert json_typeof(r -> 'messages' -> -1 -> 'content' -> 0 -> 'toolResult' -> 'content' -> 0 -> 'json') = 'object',
+         'tool result json is an object';
   raise notice 'sql_test: all assertions passed';
 end $$;
 rollback;

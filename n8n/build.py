@@ -138,7 +138,7 @@ def reply(env):
     pg = CREDS[env]["postgres"]
     w = W(NAMES["reply"] + (" (STAGING)" if env == "staging" else ""))
     X = lambda i: 240 + 220 * i
-    R1, R2, R3, R4 = 300, 760, 1220, 1680
+    R1, R2, R3, R4 = 300, 760, 1220, 2100
     w.sticky("## ① Receive and save first\nThe envelope is checked, then the reply is saved (dedupe on the Gmail "
              "message id) before anything else. Duplicates and unknown threads are answered and stop here.",
              (180, R1 - 200), 2000, 420)
@@ -189,8 +189,9 @@ def reply(env):
     w.sticky("## ③ The agent loop, boxed in by code\nThe model proposes tool calls; `validate tool call` "
              "(SQL `agent_step`) checks each one in code before it runs (identity, slot free and fits, hold "
              "rules, snooze limit) and records it. At most 6 tool calls and $0.05 per conversation. Then claim "
-             "checks in code (times by value, dates, prices, links, 'booked', other leads) and `verify`.",
-             (180, R3 - 220), 3100, 440, 5)
+             "checks in code (times by value, dates, prices, links, 'booked', other leads): a problem goes back to the "
+             "agent once (decision 010), then `verify`.",
+             (180, R3 - 220), 3400, 820, 5)
     w.code("build agent request", ["lib-model.js", "build-agent.js"], (X(0), R3))
     w.add("agent turn", "httpRequest", 4.2, {
         "method": "POST",
@@ -217,17 +218,32 @@ def reply(env):
     w.pg("evidence", "select reply_evidence($1::bigint, $2) as r",
          ["$('save first').first().json.r.turn_id", "$json.reply"], (X(7), R3), pg)
     w.code("claim checks", ["lib-claims.js", "claim-checks.js"], (X(8), R3))
-    w.code("build verify request", ["lib-model.js", "build-verify.js"], (X(9), R3))
-    w.bedrock("verify", "verify_model", (X(10), R3))
-    w.code("parse verify", ["lib-model.js", "parse-verify.js"], (X(11), R3))
-    w.code("checks result", ["checks-result.js"], (X(12), R3))
+    w.iff("code checks ok?", "$json.problems.length === 0", (X(9), R3))
+    w.code("build verify request", ["lib-model.js", "build-verify.js"], (X(10), R3))
+    w.bedrock("verify", "verify_model", (X(11), R3))
+    w.code("parse verify", ["lib-model.js", "parse-verify.js"], (X(12), R3))
+    w.code("checks result", ["checks-result.js"], (X(13), R3))
+    # decisions/010: one rewrite after a code claim-check block, then the same checks again
+    w.iff("rewrite once?", "!$('ask for rewrite').isExecuted", (X(10), R3 + 200))
+    w.code("rewrite request", ["rewrite-request.js"], (X(11), R3 + 200))
+    w.pg("ask for rewrite", "-- decisions/010: the problems go back to the agent once, stored with the turn's messages\n"
+         "select agent_rewrite($1::bigint, $2::json) as r",
+         ["$('save first').first().json.r.turn_id", "$json.problems"], (X(12), R3 + 200), pg)
+    w.code("blocked by code", ["blocked-by-code.js"], (X(11), R3 + 380))
     w.link("agent?", "build agent request", 0)
     w.chain("build agent request", "agent turn", "parse agent turn", "validate tool call", "loop done?")
     w.link("loop done?", "loop result", 0)
     w.link("loop done?", "build agent request", 1)
     w.chain("loop result", "reply to check?")
     w.link("reply to check?", "evidence", 0)
-    w.chain("evidence", "claim checks", "build verify request", "verify", "parse verify", "checks result")
+    w.chain("evidence", "claim checks", "code checks ok?")
+    w.link("code checks ok?", "build verify request", 0)
+    w.link("code checks ok?", "rewrite once?", 1)
+    w.chain("build verify request", "verify", "parse verify", "checks result")
+    w.link("rewrite once?", "rewrite request", 0)
+    w.link("rewrite once?", "blocked by code", 1)
+    w.chain("rewrite request", "ask for rewrite", "build agent request")
+    w.chain("blocked by code", "prepare record")
 
     w.sticky("## ④ Record in one transaction, then hand over\n`record results` (SQL `finish_turn`) sets the "
              "outcome from what the tools did, never from the reply text. A checked reply becomes a Gmail draft in "

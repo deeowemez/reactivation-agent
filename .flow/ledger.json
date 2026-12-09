@@ -1,10 +1,5 @@
 {
   "approvals": {
-    "design": {
-      "at": "2026-12-09T10:41:50+00:00",
-      "by": "deeowemez",
-      "hash": "7ae2722932e2a186a79f3062d09e19b3d19f22dc364fe2c001e3edad407db96c"
-    },
     "spec": {
       "at": "2026-12-09T07:52:50+00:00",
       "by": "deeowemez",
@@ -25,7 +20,7 @@
       "kit_version": "0.1.0"
     },
     "design": {
-      "at": "2026-12-09T10:36:20+00:00",
+      "at": "2026-12-09T12:49:48+00:00",
       "files": [
         "design/DESIGN.md",
         "design/decisions/001-workflow-or-agent.md",
@@ -36,9 +31,10 @@
         "design/decisions/006-claim-checks.md",
         "design/decisions/007-opt-out-code-first.md",
         "design/decisions/008-gmail-routing.md",
-        "design/decisions/009-hold-rules-from-spike.md"
+        "design/decisions/009-hold-rules-from-spike.md",
+        "design/decisions/010-rewrite-once-and-other-person.md"
       ],
-      "hash": "7ae2722932e2a186a79f3062d09e19b3d19f22dc364fe2c001e3edad407db96c",
+      "hash": "ee47e1e422a44b7939155d2745387de3e276a56f10ccf4ad19f9476524bae8b1",
       "kit_version": "0.1.0"
     },
     "guardrails": {
