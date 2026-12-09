@@ -124,3 +124,10 @@ create table if not exists model_call (
 
 -- added after the first apply (idempotent)
 alter table hold add column if not exists review_token text not null default replace(gen_random_uuid()::text, '-', '');
+
+-- Per-environment settings (not secrets): reply_to is the address parents' replies go to. Staging uses the
+-- mailbox's +staging address so replies reach Enquiry Desk's staging adapter (decisions/008). Kept here, not in
+-- the workflow, so no mailbox address is ever in an export.
+create table if not exists setting (key text primary key, value text not null);
+create or replace function setting(p_key text) returns text language sql stable as
+  $$ select value from setting where key = p_key $$;

@@ -363,7 +363,8 @@
         "message": "={{ $json.r.body }}",
         "options": {
           "threadId": "={{ $json.r.thread_id || '' }}",
-          "sendTo": "={{ $json.r.to_email }}"
+          "sendTo": "={{ $json.r.to_email }}",
+          "replyTo": "={{ $json.r.reply_to || '' }}"
         }
       },
       "name": "outbound draft",
@@ -381,7 +382,7 @@
         }
       },
       "onError": "continueRegularOutput",
-      "webhookId": "ecf13683-19d5-4952-9be4-26917d2e078d"
+      "webhookId": "7c216e04-6779-46c5-973e-6bf8a9c15687"
     },
     {
       "parameters": {

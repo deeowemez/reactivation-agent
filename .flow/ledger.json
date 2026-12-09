@@ -14,14 +14,14 @@
   "format": 1,
   "passes": {
     "build": {
-      "at": "2026-12-09T14:12:33+00:00",
+      "at": "2026-12-09T14:58:49+00:00",
       "files": [
         "workflows/errors.staging.json",
         "workflows/reply.staging.json",
         "workflows/review.staging.json",
         "workflows/send.staging.json"
       ],
-      "hash": "ec4af5a8cc51a18abc2d8833144dbdf49df62b225edaf88650e1f2b6ecafcf03",
+      "hash": "a417734edde5db0dffe88dd6ebdc0317410554592f3928779bd36751902f5e2d",
       "kit_version": "0.1.0"
     },
     "design": {

@@ -121,7 +121,8 @@ def config(w, env, pos, extra=()):
 
 def gmail_draft(w, name, subject, message, to, thread, pos):
     return w.add(name, "gmail", 2.2, {"resource": "draft", "subject": subject, "message": message,
-                                      "options": {"threadId": thread, "sendTo": to}}, pos,
+                                      "options": {"threadId": thread, "sendTo": to,
+                                                  "replyTo": "={{ $json.r.reply_to || '' }}"}}, pos,
                  credentials=GMAIL, onError="continueRegularOutput")
 
 

@@ -224,7 +224,8 @@
         "message": "={{ 'Hi ' + $json.r.first_name + ',\\n\\nYour free trial lesson is booked for ' + $json.r.when + '. We look forward to meeting you.\\n\\nMeridian Tutors' }}",
         "options": {
           "threadId": "={{ $json.r.thread_id || '' }}",
-          "sendTo": "={{ $json.r.to_email }}"
+          "sendTo": "={{ $json.r.to_email }}",
+          "replyTo": "={{ $json.r.reply_to || '' }}"
         }
       },
       "name": "confirmation draft",
@@ -242,7 +243,7 @@
         }
       },
       "onError": "continueRegularOutput",
-      "webhookId": "01c12a50-b34a-47ea-9d6a-370e4fd2ca96"
+      "webhookId": "7b62fd63-f817-4cd1-b639-4517731cad5b"
     },
     {
       "parameters": {

@@ -85,7 +85,7 @@ begin
   return json_build_object('turn_id', p_turn, 'out_turn_id', v_out, 'outcome', c.outcome, 'draft_ok', v_draft_ok,
     'no_draft_because', case when v_draft_ok then null when l.is_test then 'test traffic' else coalesce(v_why,
       case when v_blocked then 'blocked' when v_out is null then 'no reply' end) end,
-    'to_email', l.email, 'thread_id', c.gmail_thread_id, 'lead_ref', l.ref, 'is_test', l.is_test,
+    'to_email', l.email, 'reply_to', setting('reply_to'), 'thread_id', c.gmail_thread_id, 'lead_ref', l.ref, 'is_test', l.is_test,
     'staff', c.outcome = 'staff', 'staff_reason', c.staff_reason,
     'hold_id', (select id from hold where lead_id = l.id and status = 'active'),
     'hold_token', (select review_token from hold where lead_id = l.id and status = 'active'),
@@ -188,7 +188,7 @@ begin
   end if;
   return json_build_object('recorded', true, 'out_turn_id', v_out, 'draft_ok', not v_blocked and not l.is_test,
     'kind', p_kind, 'body', p_body,
-    'to_email', l.email, 'thread_id', c.gmail_thread_id, 'is_test', l.is_test, 'blocked', v_blocked);
+    'to_email', l.email, 'reply_to', setting('reply_to'), 'thread_id', c.gmail_thread_id, 'is_test', l.is_test, 'blocked', v_blocked);
 end $$;
 
 -- Review: a person approves a hold (→ booking, slot taken) or declines it (→ released, staff).
@@ -212,7 +212,7 @@ begin
     update lead set status = 'staff' where id = l.id;
   end if;
   return json_build_object('ok', true, 'approved', p_approve, 'hold_id', h.id, 'lead_ref', l.ref, 'first_name', split_part(l.name, ' ', 1),
-    'when', slot_display(s, l.tz), 'to_email', l.email, 'is_test', l.is_test,
+    'when', slot_display(s, l.tz), 'to_email', l.email, 'reply_to', setting('reply_to'), 'is_test', l.is_test,
     'thread_id', (select gmail_thread_id from conversation where lead_id = l.id));
 end $$;
 
