@@ -1,5 +1,11 @@
 {
-  "approvals": {},
+  "approvals": {
+    "spec": {
+      "at": "2026-12-09T07:52:50+00:00",
+      "by": "deeowemez",
+      "hash": "b4ccb801c44505bce0aa63063cd35aac761135646847710832e3e396c9ad7b5a"
+    }
+  },
   "format": 1,
   "passes": {
     "spec": {
