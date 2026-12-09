@@ -122,7 +122,11 @@ def config(w, env, pos, extra=()):
 def gmail_draft(w, name, subject, message, to, thread, pos):
     return w.add(name, "gmail", 2.2, {"resource": "draft", "subject": subject, "message": message,
                                       "options": {"threadId": thread, "sendTo": to,
-                                                  "replyTo": "={{ $json.r.reply_to || '' }}"}}, pos,
+                                                  "replyTo": "={{ $json.r.reply_to || '' }}",
+                                                  # Gmail's web UI drops an API-set Reply-To when a person sends the
+                                                  # draft, but keeps the From: staging sends from the +staging alias
+                                                  # (a Send-mail-as address on the mailbox), so replies come back to it.
+                                                  "fromAlias": "={{ $json.r.reply_to || '' }}"}}, pos,
                  credentials=GMAIL, onError="continueRegularOutput")
 
 

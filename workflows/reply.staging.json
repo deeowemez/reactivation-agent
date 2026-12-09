@@ -1015,7 +1015,8 @@
         "options": {
           "threadId": "={{ $json.r.thread_id || '' }}",
           "sendTo": "={{ $json.r.to_email }}",
-          "replyTo": "={{ $json.r.reply_to || '' }}"
+          "replyTo": "={{ $json.r.reply_to || '' }}",
+          "fromAlias": "={{ $json.r.reply_to || '' }}"
         }
       },
       "name": "reply draft",
@@ -1033,7 +1034,7 @@
         }
       },
       "onError": "continueRegularOutput",
-      "webhookId": "bb20d1d1-9cfd-41bd-bb78-1b9721745edd"
+      "webhookId": "193fa1e1-8042-4826-aef9-993bb1419088"
     },
     {
       "parameters": {
@@ -1115,7 +1116,7 @@
           "name": "Telegram - alerts bot"
         }
       },
-      "webhookId": "a8a160c3-6a7f-4869-8808-58e8fe89eac8"
+      "webhookId": "c3fe948b-06fc-40f5-8270-30f281b1ba9a"
     }
   ],
   "pinData": {},
