@@ -89,7 +89,9 @@ Two kinds of run:
 - Replies in languages other than English: any non-English reply goes to staff, untouched (staff apply an
   opt-out in another language). The agent writes English only.
 - Questions about an existing student's lessons, payments or account (no customer records) → staff.
-- Discounts, refunds, rescheduling and anything the fact table doesn't cover → staff.
+- Discounts, refunds, rescheduling a booked lesson and anything the fact table doesn't cover → staff. Moving
+  the lead's own unconfirmed trial hold to another free slot is not rescheduling: the agent may do it (one hold
+  per lead, still held for staff to confirm).
 - Choosing which leads to contact (the lead list is given) and writing campaigns; real calendars (Cal.com
   later); the staff console tab and the demo video (later work, not gated here).
 - New enquiries from people who aren't reactivation leads: those stay with Enquiry Desk's intake.
