@@ -1,0 +1,8 @@
+{
+  "file": "spec/heldout.jsonl",
+  "sha256": "ecc5540c9d466100d0f26988d60c89c0b194e675917d34d14be2c7eb4c4a0718",
+  "commit": "e5bcf0751b66868a8c72fe01ffa2df94b004c553",
+  "cases": 10,
+  "frozen_at": "2026-12-09T14:53:41+00:00",
+  "history": []
+}
