@@ -68,6 +68,7 @@ create unique index if not exists turn_one_checkin on turn (conversation_id) whe
 create unique index if not exists turn_followup on turn (conversation_id, followup_no) where kind = 'followup';
 create unique index if not exists turn_one_answer on turn (in_reply_to) where in_reply_to is not null;
 create index if not exists turn_conversation on turn (conversation_id, id);
+create index if not exists turn_execution on turn (n8n_execution_id);
 
 create table if not exists slot (
   id         text primary key,                          -- <scope>:<subject>-<date>
@@ -89,7 +90,8 @@ create table if not exists hold (
   created_at  timestamptz not null default now(),
   expires_at  timestamptz not null,
   decided_at  timestamptz,
-  decided_by  text
+  decided_by  text,
+  review_token text not null default replace(gen_random_uuid()::text, '-', '')   -- the staff review link's key
 );
 create unique index if not exists hold_one_per_lead on hold (lead_id) where status = 'active';               -- N3
 create unique index if not exists hold_one_per_slot on hold (slot_id) where status in ('active', 'booked');  -- N3
@@ -119,3 +121,6 @@ create table if not exists model_call (
   at             timestamptz not null default now(),
   unique (turn_id, stage, seq)
 );
+
+-- added after the first apply (idempotent)
+alter table hold add column if not exists review_token text not null default replace(gen_random_uuid()::text, '-', '');

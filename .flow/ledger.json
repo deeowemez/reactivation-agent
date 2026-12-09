@@ -13,6 +13,17 @@
   },
   "format": 1,
   "passes": {
+    "build": {
+      "at": "2026-12-09T11:01:35+00:00",
+      "files": [
+        "workflows/errors.staging.json",
+        "workflows/reply.staging.json",
+        "workflows/review.staging.json",
+        "workflows/send.staging.json"
+      ],
+      "hash": "9328b97805f2648995085d860ccae5ea3751b8b6976a7f62a55b13b6d4f3add5",
+      "kit_version": "0.1.0"
+    },
     "design": {
       "at": "2026-12-09T10:36:20+00:00",
       "files": [

@@ -6,9 +6,13 @@ runtime: n8n
 
 environments:
   staging:
-    webhook_url: https://n8n.example.com/webhook/reactivation-agent-staging
+    webhook_url: http://127.0.0.1:5678/webhook/reactivation-agent-staging   # scored from the Pi itself
     database: reactivation_agent_staging          # staging always has its own database
-    workflows: {}                  # role: n8n workflow id, e.g. intake: AbCdEfGh12345678
+    psql: docker exec -i n8n-stack-postgres-1 psql -U n8n -d reactivation_agent_staging
+    credentials:
+      postgres: {id: RLTZJKwHFMBVywLI, name: Postgres - reactivation staging}
+      facts: {id: 17UcK35TXYgcMbEe, name: Postgres - reactivation facts staging}   # enquiry_staging fact_set, read only
+    workflows: {errors: YA3M6KT37VbGSzd3, reply: 6qrCS95FFuYvnwyD, send: fuiEqB05TzbMDafA, review: D2u3mNZ9VTUoLwa8}
   live:
     webhook_url: https://n8n.example.com/webhook/reactivation-agent
     database: reactivation_agent
@@ -30,4 +34,6 @@ gate:
 
 exports:
   allowed_email_domains: [example.com]
-  placeholders: []                  # e.g. "{{ALERT_CHAT_ID}}"
+  placeholders: ["{{ALERT_CHAT_ID}}"]
+  redact:
+    - {node_type: telegram, param: chatId, placeholder: "{{ALERT_CHAT_ID}}"}

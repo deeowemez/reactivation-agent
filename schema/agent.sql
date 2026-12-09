@@ -183,9 +183,11 @@ end $$;
 
 -- One step of the agent loop: record the model's message and cost, validate and run each tool call it
 -- proposed (in one transaction), append the results, and say whether the loop is done.
+drop function if exists agent_step(bigint, json, text, int, int, numeric, timestamptz, json, int, numeric);
 create or replace function agent_step(p_turn bigint, p_message json, p_model text, p_in int, p_out int,
                                       p_cost numeric, p_now timestamptz, p_facts json,
-                                      p_max_steps int default 6, p_cost_cap numeric default 0.05)
+                                      p_max_steps int default 6, p_cost_cap numeric default 0.05,
+                                      p_opening json default null)   -- the first request's messages (first step only)
 returns json language plpgsql as $$
 declare
   v_uses json[]; u json; v_step int; v_why text; v_result json; v_results json[] := '{}';
@@ -197,7 +199,7 @@ begin
           p_model, p_in, p_out, p_cost);
   update turn set cost_usd = cost_usd + p_cost,
                   messages = (select json_agg(e order by n) from (
-                                select e, n from json_array_elements(coalesce(messages, '[]')) with ordinality m(e, n)
+                                select e, n from json_array_elements(coalesce(messages, p_opening, '[]')) with ordinality m(e, n)
                                 union all select p_message, 1e9) x)
    where id = p_turn;
   update conversation set cost_usd = cost_usd + p_cost where id = v_conv returning cost_usd into v_conv_cost;

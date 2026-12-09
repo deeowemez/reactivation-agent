@@ -3,17 +3,22 @@
 
 -- ① save first: find the conversation by thread AND sender, store the inbound turn once (dedupe on the
 -- Gmail message id), before any model call.
+drop function if exists save_inbound(text, text, text, text, timestamptz, timestamptz);
 create or replace function save_inbound(p_thread text, p_sender text, p_message_id text, p_body text,
-                                        p_received timestamptz, p_now timestamptz)
+                                        p_received timestamptz, p_now timestamptz, p_execution text default null)
 returns json language plpgsql as $$
-declare c conversation; l lead; v_turn bigint;
+declare c conversation; l lead; v_turn bigint; v_history json;
 begin
   select cv.* into c from conversation cv join lead ld on ld.id = cv.lead_id
    where cv.gmail_thread_id = p_thread and lower(ld.email) = lower(trim(p_sender));
   if c.id is null then return json_build_object('status', 'no_match'); end if;
   select * into l from lead where id = c.lead_id;
-  insert into turn (conversation_id, direction, kind, message_id, body, received_at)
-  values (c.id, 'in', 'reply', p_message_id, p_body, p_received)
+  select coalesce(json_agg(json_build_object('from', case t.direction when 'in' then 'parent' else 'Meridian' end,
+                                             'kind', t.kind, 'text', t.body) order by t.id), '[]')
+    into v_history
+    from (select * from turn where conversation_id = c.id and status in ('done', 'received') order by id desc limit 10) t;
+  insert into turn (conversation_id, direction, kind, message_id, body, received_at, n8n_execution_id)
+  values (c.id, 'in', 'reply', p_message_id, p_body, p_received, p_execution)
   on conflict (message_id) do nothing returning id into v_turn;
   if v_turn is null then return json_build_object('status', 'duplicate'); end if;
   update conversation set last_inbound_at = p_received, inbound_turns = inbound_turns + 1 where id = c.id
@@ -21,7 +26,8 @@ begin
   return json_build_object('status', 'new', 'turn_id', v_turn, 'conversation_id', c.id, 'lead_id', l.id,
     'lead_ref', l.ref, 'first_name', split_part(l.name, ' ', 1), 'subject', l.subject, 'year', l.year, 'tz', l.tz,
     'is_test', l.is_test, 'inbound_turns', c.inbound_turns, 'cost_usd', c.cost_usd,
-    'may_contact', may_contact(l.id, p_now), 'earlier', l.earlier);
+    'may_contact', may_contact(l.id, p_now), 'earlier', l.earlier, 'history', v_history,
+    'thread_id', c.gmail_thread_id, 'email', l.email);
 end $$;
 
 -- ④ record results: one transaction for the outcome, the reply (or the blocked draft), the model calls of
@@ -80,8 +86,12 @@ begin
     'no_draft_because', case when v_draft_ok then null when l.is_test then 'test traffic' else coalesce(v_why,
       case when v_blocked then 'blocked' when v_out is null then 'no reply' end) end,
     'to_email', l.email, 'thread_id', c.gmail_thread_id, 'lead_ref', l.ref, 'is_test', l.is_test,
-    'staff', c.outcome = 'staff', 'staff_reason', c.staff_reason, 'staff_summary', c.staff_summary,
-    'alert_ok', c.outcome = 'staff' and not l.is_test);
+    'staff', c.outcome = 'staff', 'staff_reason', c.staff_reason,
+    'hold_id', (select id from hold where lead_id = l.id and status = 'active'),
+    'hold_token', (select review_token from hold where lead_id = l.id and status = 'active'),
+    'new_hold', exists (select 1 from hold where lead_id = l.id and status = 'active' and turn_id = p_turn),
+    'alert_ok', not l.is_test and (c.outcome = 'staff'
+                or exists (select 1 from hold where lead_id = l.id and status = 'active' and turn_id = p_turn)));
 end $$;
 
 create or replace function record_draft(p_out_turn bigint, p_draft_id text, p_thread text, p_error text,
@@ -111,7 +121,7 @@ begin
   update hold set status = 'expired', decided_at = p_now where status = 'active' and expires_at <= p_now;
   update lead l set status = 'active', snooze_until = null
    where l.status = 'snoozed' and l.snooze_until <= (p_now at time zone l.tz)::date
-     and (case when p_refs is null then not l.is_test else l.ref = any (p_refs) end);
+     and (case when p_refs is null then not l.is_test else l.ref = any (p_refs) and l.is_test end);
   update conversation c set outcome = 'open'
     from lead l where l.id = c.lead_id and c.outcome = 'snoozed' and l.status = 'active';
 
@@ -119,7 +129,7 @@ begin
     select l.*, c.id as conv_id, c.checkin_at, c.followups, c.outcome, c.inbound_turns,
            extract(hour from p_now at time zone l.tz) as local_hour
       from lead l left join conversation c on c.lead_id = l.id
-     where (case when p_refs is null then not l.is_test else l.ref = any (p_refs) end)
+     where (case when p_refs is null then not l.is_test else l.ref = any (p_refs) and l.is_test end)
   loop
     if r.conv_id is not null and r.outcome = 'open' and r.inbound_turns = 0 and r.checkin_at is not null
        and p_now >= r.checkin_at + interval '21 days' then
@@ -177,6 +187,7 @@ begin
     perform set_staff(v_out, 'blocked', 'Check-in blocked: ' || array_to_string(p_blocked, '; '), p_now);
   end if;
   return json_build_object('recorded', true, 'out_turn_id', v_out, 'draft_ok', not v_blocked and not l.is_test,
+    'kind', p_kind, 'body', p_body,
     'to_email', l.email, 'thread_id', c.gmail_thread_id, 'is_test', l.is_test, 'blocked', v_blocked);
 end $$;
 
@@ -200,7 +211,7 @@ begin
     update conversation set outcome = 'staff', staff_reason = 'hold declined' where lead_id = l.id;
     update lead set status = 'staff' where id = l.id;
   end if;
-  return json_build_object('ok', true, 'approved', p_approve, 'lead_ref', l.ref, 'first_name', split_part(l.name, ' ', 1),
+  return json_build_object('ok', true, 'approved', p_approve, 'hold_id', h.id, 'lead_ref', l.ref, 'first_name', split_part(l.name, ' ', 1),
     'when', slot_display(s, l.tz), 'to_email', l.email, 'is_test', l.is_test,
     'thread_id', (select gmail_thread_id from conversation where lead_id = l.id));
 end $$;
@@ -223,3 +234,39 @@ begin
   get diagnostics n = row_count;
   return n;
 end $$;
+
+-- Review page: what a person sees before approving, found by hold id AND token.
+create or replace function hold_for_review(p_hold bigint, p_token text) returns json language sql stable as $$
+  select json_build_object('hold_id', h.id, 'status', h.status, 'lead_ref', l.ref, 'first_name', split_part(l.name, ' ', 1),
+           'subject', s.subject, 'when', slot_display(s, l.tz), 'expires_at', h.expires_at, 'is_test', l.is_test,
+           'summary', c.staff_summary)
+    from hold h join slot s on s.id = h.slot_id join lead l on l.id = h.lead_id join conversation c on c.lead_id = l.id
+   where h.id = p_hold and h.review_token = p_token
+$$;
+
+-- Errors workflow: mark the turn of a failed execution.
+create or replace function fail_execution(p_execution text, p_error text) returns json language sql as $$
+  update turn set status = 'failed', error = left(p_error, 1000)
+   where n8n_execution_id = p_execution and status = 'received'
+  returning json_build_object('turn_id', id, 'failed', true)
+$$;
+
+-- N6 claim check: refs of OTHER leads whose full name or email appears in a text (the list never leaves
+-- the database, so it isn't copied into n8n's execution data).
+create or replace function other_lead_mentions(p_lead bigint, p_text text) returns text[] language sql stable as $$
+  select coalesce(array_agg(o.ref), '{}') from lead o
+   where o.id <> p_lead
+     and (position(lower(o.email) in lower(p_text)) > 0
+          or (o.name like '% %' and position(lower(o.name) in lower(p_text)) > 0))
+$$;
+
+-- ③ claim-check evidence: other leads mentioned in a reply (refs only, N6), and the allowed tool results of
+-- earlier turns of this conversation (slots shown before may be quoted again).
+create or replace function reply_evidence(p_turn bigint, p_text text) returns json language sql stable as $$
+  select json_build_object(
+    'refs', other_lead_mentions(c.lead_id, p_text),
+    'earlier_results', (select coalesce(json_agg(tc.result order by tc.id), '[]') from tool_call tc
+                          join turn t2 on t2.id = tc.turn_id
+                         where t2.conversation_id = c.id and t2.id <> p_turn and tc.allowed and tc.result is not null))
+    from turn t join conversation c on c.id = t.conversation_id where t.id = p_turn
+$$;

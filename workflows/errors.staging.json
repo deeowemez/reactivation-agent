@@ -1,0 +1,95 @@
+{
+  "name": "02 reactivation-agent - errors (STAGING)",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "error trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ],
+      "id": "860286e6-89e6-5c3c-a2b3-c73af30815d8"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- marks the failed run's reply failed; may_contact then holds the lead for a person\nselect fail_execution($1, $2) as r",
+        "options": {
+          "queryReplacement": "={{ [ String($json.execution.id), String(($json.execution.error && $json.execution.error.message) || 'unknown error') ] }}"
+        }
+      },
+      "name": "mark failed",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        460,
+        300
+      ],
+      "id": "54cc5569-36ed-5fab-8ac5-bc1001891f80",
+      "credentials": {
+        "postgres": {
+          "id": "RLTZJKwHFMBVywLI",
+          "name": "Postgres - reactivation staging"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "chatId": "{{ALERT_CHAT_ID}}",
+        "text": "={{ '<b>Reactivation: a run failed</b>\\n' + $('error trigger').first().json.workflow.name + ' · node ' + String($('error trigger').first().json.execution.lastNodeExecuted || '?') + '\\nExecution ' + $('error trigger').first().json.execution.id }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
+      },
+      "name": "failure alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        680,
+        300
+      ],
+      "id": "7f95def3-1544-5f2c-8e4c-08937a9fe6c2",
+      "credentials": {
+        "telegramApi": {
+          "id": "f0NSkRcTr0rBgguW",
+          "name": "Telegram - alerts bot"
+        }
+      },
+      "webhookId": "6ee2d6f7-409a-4dc0-8ee8-38ab7fc51c64"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "error trigger": {
+      "main": [
+        [
+          {
+            "node": "mark failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "mark failed": {
+      "main": [
+        [
+          {
+            "node": "failure alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "all"
+  },
+  "meta": null
+}

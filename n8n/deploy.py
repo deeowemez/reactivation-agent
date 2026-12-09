@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""Puts the built workflows (n8n/build/<role>.staging.json) on STAGING n8n and publishes them.
+
+  set -a; . ~/.secrets; set +a           # N8N_API_KEY
+  ALERT_CHAT_ID=... /opt/flowkit/bin/python n8n/deploy.py [roles...]
+
+Staging only: ids come from flow.yaml's environments.staging.workflows; a role without an id is created and
+its id printed (add it to flow.yaml). The Telegram chat id comes from ALERT_CHAT_ID in the environment and is
+put back to its placeholder by `flow export`, so it never reaches git.
+"""
+import json
+import os
+import pathlib
+import sys
+
+import yaml
+from flowkit.n8n import Client, SETTINGS_OK
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+ORDER = ("errors", "reply", "send", "review")
+
+
+def main(roles):
+    ids = dict(yaml.safe_load((ROOT / "flow.yaml").read_text())["environments"]["staging"].get("workflows") or {})
+    chat = os.environ.get("ALERT_CHAT_ID")
+    client = Client()
+    for role in [r for r in ORDER if not roles or r in roles]:
+        w = json.loads((ROOT / "n8n" / "build" / f"{role}.staging.json").read_text())
+        if "{{ERRORS}}" in json.dumps(w):
+            if not ids.get("errors"):
+                sys.exit("deploy errors first and add its id to flow.yaml")
+            w["settings"]["errorWorkflow"] = ids["errors"]
+        for n in w["nodes"]:
+            if n["type"].endswith(".telegram") and chat:
+                n["parameters"]["chatId"] = chat
+        w["settings"] = {k: v for k, v in w["settings"].items() if k in SETTINGS_OK}
+        if ids.get(role):
+            client.put(ids[role], w)
+            client.publish(ids[role])
+            print(f"updated {role} ({ids[role]}): {len(w['nodes'])} nodes")
+        else:
+            made = client.create(w)
+            client.publish(made["id"])
+            ids[role] = made["id"]
+            print(f"created {role} as {made['id']}: add it to flow.yaml (environments.staging.workflows.{role})")
+    print(json.dumps(ids))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
