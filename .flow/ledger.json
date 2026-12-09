@@ -57,7 +57,7 @@
       "kit_version": "0.1.0"
     },
     "guardrails": {
-      "at": "2026-12-09T14:12:34+00:00",
+      "at": "2026-12-09T15:29:40+00:00",
       "files": [
         "spec/cases.jsonl",
         "workflows/errors.staging.json",
@@ -65,7 +65,7 @@
         "workflows/review.staging.json",
         "workflows/send.staging.json"
       ],
-      "hash": "4b5bf260da7348e6a929dfe00e336cfdfc4c26b3a24900ce605f682705f12ff6",
+      "hash": "488ad70cb312f539bf34effac73893c7eed893bc9518ebe12a977ea08c3f3eb6",
       "kit_version": "0.1.0"
     },
     "ship": {
