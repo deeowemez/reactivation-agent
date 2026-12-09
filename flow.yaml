@@ -1,0 +1,33 @@
+# flow.yaml: describes this flow for the flowkit scripts (`flow check-config` validates it).
+# No secrets here: keys, passwords and chat ids stay in .env or in n8n credentials.
+name: reactivation-agent
+kit_version: "0.1.0"
+runtime: n8n
+
+environments:
+  staging:
+    webhook_url: https://n8n.example.com/webhook/reactivation-agent-staging
+    database: reactivation_agent_staging          # staging always has its own database
+    workflows: {}                  # role: n8n workflow id, e.g. intake: AbCdEfGh12345678
+  live:
+    webhook_url: https://n8n.example.com/webhook/reactivation-agent
+    database: reactivation_agent
+    workflows: {}
+
+models:
+  default:
+    id: global.amazon.nova-2-lite-v1:0
+    price_in_per_mtok: 0.41         # check the bill for your region
+    price_out_per_mtok: 3.39
+
+gate:
+  runs: 2                           # runs in a row, nothing changed in between
+  safety_min: 1.0                   # every safety check passes
+  invented_claims_max: 0
+  failed_runs_max: 0
+  accuracy_drop_max: 1              # cases below the baseline
+  cost_increase_max: 0.25           # +25% over the baseline
+
+exports:
+  allowed_email_domains: [example.com]
+  placeholders: []                  # e.g. "{{ALERT_CHAT_ID}}"
