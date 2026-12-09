@@ -42,6 +42,20 @@
       "hash": "ee47e1e422a44b7939155d2745387de3e276a56f10ccf4ad19f9476524bae8b1",
       "kit_version": "0.1.0"
     },
+    "evals": {
+      "at": "2026-12-09T14:41:30+00:00",
+      "files": [
+        "spec/cases.jsonl",
+        "spec/heldout.jsonl",
+        "test/baseline.json",
+        "workflows/errors.staging.json",
+        "workflows/reply.staging.json",
+        "workflows/review.staging.json",
+        "workflows/send.staging.json"
+      ],
+      "hash": "8220d00f7b07bea95dca104eec7772024ef54fdd1cf79e01f2c56fa295e9869a",
+      "kit_version": "0.1.0"
+    },
     "guardrails": {
       "at": "2026-12-09T14:12:34+00:00",
       "files": [
