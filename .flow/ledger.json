@@ -1,5 +1,15 @@
 {
   "approvals": {},
   "format": 1,
-  "passes": {}
+  "passes": {
+    "spec": {
+      "at": "2026-12-09T07:02:20+00:00",
+      "files": [
+        "spec/SPEC.md",
+        "spec/cases.jsonl"
+      ],
+      "hash": "b4ccb801c44505bce0aa63063cd35aac761135646847710832e3e396c9ad7b5a",
+      "kit_version": "0.1.0"
+    }
+  }
 }
