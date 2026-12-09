@@ -1,5 +1,10 @@
 {
   "approvals": {
+    "design": {
+      "at": "2026-12-09T10:41:50+00:00",
+      "by": "deeowemez",
+      "hash": "7ae2722932e2a186a79f3062d09e19b3d19f22dc364fe2c001e3edad407db96c"
+    },
     "spec": {
       "at": "2026-12-09T07:52:50+00:00",
       "by": "deeowemez",
