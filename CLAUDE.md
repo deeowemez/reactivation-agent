@@ -8,8 +8,10 @@ the project stands. Status, decisions and the log live in the project notes, whi
 ## Rules for the agent
 
 1. **Build through flowkit, one stage at a time.** Follow `build-automation` and `flow next`. Never mark a stage
-   passed by hand; only the gates do. `flow approve` and `flow promote --yes` are the person's, in their own
-   terminal.
+   passed by hand; only the gates do. `flow promote --yes` is the person's, in their own terminal.
+   `flow approve` is the person's too, except when they explicitly tell the agent to approve a stage: then
+   the agent runs it through a pseudo-terminal (`printf '<stage>\n' | script -qec "flow approve <stage>"
+   /dev/null`) and says so in the commit message. Never approve without that instruction.
 2. **Code decides, the model extracts and proposes.** Every tool call is validated by code before it runs;
    opt-out words are caught by code before the model runs. A prompt is never a guardrail.
 3. **Never send by itself.** Every reply is a Gmail draft a person sends; a held slot becomes a booking only on

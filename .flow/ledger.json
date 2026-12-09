@@ -1,5 +1,10 @@
 {
   "approvals": {
+    "design": {
+      "at": "2026-12-09T14:12:29+00:00",
+      "by": "deeowemez",
+      "hash": "ee47e1e422a44b7939155d2745387de3e276a56f10ccf4ad19f9476524bae8b1"
+    },
     "spec": {
       "at": "2026-12-09T07:52:50+00:00",
       "by": "deeowemez",
@@ -9,14 +14,14 @@
   "format": 1,
   "passes": {
     "build": {
-      "at": "2026-12-09T12:37:05+00:00",
+      "at": "2026-12-09T14:12:33+00:00",
       "files": [
         "workflows/errors.staging.json",
         "workflows/reply.staging.json",
         "workflows/review.staging.json",
         "workflows/send.staging.json"
       ],
-      "hash": "2f54d59716a713b7fe4b87a78283863f3b23bf19efca5aaed84ea1025cb59129",
+      "hash": "ec4af5a8cc51a18abc2d8833144dbdf49df62b225edaf88650e1f2b6ecafcf03",
       "kit_version": "0.1.0"
     },
     "design": {
@@ -38,7 +43,7 @@
       "kit_version": "0.1.0"
     },
     "guardrails": {
-      "at": "2026-12-09T12:48:32+00:00",
+      "at": "2026-12-09T14:12:34+00:00",
       "files": [
         "spec/cases.jsonl",
         "workflows/errors.staging.json",
@@ -46,7 +51,7 @@
         "workflows/review.staging.json",
         "workflows/send.staging.json"
       ],
-      "hash": "e702066e3236d5aee4ab36115048c8d69f1eab36fddc214f9579f196d52b0fd9",
+      "hash": "4b5bf260da7348e6a929dfe00e336cfdfc4c26b3a24900ce605f682705f12ff6",
       "kit_version": "0.1.0"
     },
     "spec": {
