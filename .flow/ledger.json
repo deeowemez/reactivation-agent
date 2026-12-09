@@ -68,6 +68,17 @@
       "hash": "4b5bf260da7348e6a929dfe00e336cfdfc4c26b3a24900ce605f682705f12ff6",
       "kit_version": "0.1.0"
     },
+    "ship": {
+      "at": "2026-12-09T14:54:42+00:00",
+      "files": [
+        "workflows/errors.staging.json",
+        "workflows/reply.staging.json",
+        "workflows/review.staging.json",
+        "workflows/send.staging.json"
+      ],
+      "hash": "ec4af5a8cc51a18abc2d8833144dbdf49df62b225edaf88650e1f2b6ecafcf03",
+      "kit_version": "0.1.0"
+    },
     "spec": {
       "at": "2026-12-09T14:53:41+00:00",
       "files": [
