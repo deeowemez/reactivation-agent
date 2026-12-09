@@ -1,6 +1,9 @@
 const cfg = $('config').first().json;
 const r = $input.first().json;
-const x = toolInput(r, 'record_check');
+// Fails closed: no answer from verify → the reply is blocked and goes to staff (never drafted unchecked).
+const x = toolInputOrNull(r, 'record_check');
+if (!x) return [{ json: { ...priced(cfg, cfg.verify_model, r), claims: [],
+  unsupported: ['verify returned no result (' + (r && r.stopReason) + ')'] } }];
 // A question back to the parent asserts nothing (the verify prompt says to ignore them; the model sometimes
 // doesn't). Code claim checks still run on the whole reply, so a price or date inside a question is caught.
 const isQuestion = c => /\?\s*$/.test(String(c.claim || '').trim());

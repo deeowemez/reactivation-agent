@@ -28,4 +28,8 @@ function factLines(v, path) {
   if (v && typeof v === "object") return Object.entries(v).flatMap(([k, y]) => factLines(y, path ? path + "." + k : k));
   return [path + ": " + JSON.stringify(v)];
 }
+// The same, but null instead of throwing: for checks that fail closed (a missing answer routes to staff).
+function toolInputOrNull(r, name) {
+  try { return toolInput(r, name); } catch (e) { return null; }
+}
 const SUBJECT_NAMES = facts => Object.fromEntries((facts.subjects || []).map(s => [s.id, s.name]));
