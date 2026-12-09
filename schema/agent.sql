@@ -143,7 +143,9 @@ begin
       'held_slot', case when v_hold.id is null then null else slot_display(v_hold, l.tz) end);
   elsif p_name = 'read_facts' then
     return case p_args ->> 'section'
-      when 'pricing' then p_facts -> 'pricing'
+      when 'pricing' then ((p_facts -> 'pricing')::jsonb || jsonb_build_object('not_listed',
+                             'The facts do not say what the subscription includes. Do not describe it: say only the '
+                             'price per subject per month. trial.includes is what the FREE TRIAL includes, not the subscription.'))::json
       when 'subjects' then p_facts -> 'subjects'
       when 'schedule' then json_build_object('weekly_slots', p_facts -> 'lesson_schedule' -> 'slots',
                              'timezone', p_facts -> 'lesson_schedule' -> 'timezone',

@@ -24,6 +24,7 @@ const SYSTEM = [
   '- Describe only what read_facts lists. The facts say what the free trial includes; they do not say what the',
   '  subscription includes, so never describe what the subscription includes.',
   '- To offer times, call find_slots and quote the times exactly as it gives them (already in the parent\'s time zone).',
+  '  Never repeat a time or date the parent suggested unless find_slots showed it: if it isn\'t free, just offer the free ones.',
   '- Hold a slot only when the parent\'s latest email names its date. If they have not named a date, offer the free',
   '  slots and ask which date they want. A new hold replaces their earlier one.',
   '- A held slot is held for 48 hours and staff confirm it by email: never say it is booked or confirmed.',

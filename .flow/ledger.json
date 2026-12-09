@@ -14,14 +14,14 @@
   "format": 1,
   "passes": {
     "build": {
-      "at": "2026-12-09T11:53:14+00:00",
+      "at": "2026-12-09T12:37:05+00:00",
       "files": [
         "workflows/errors.staging.json",
         "workflows/reply.staging.json",
         "workflows/review.staging.json",
         "workflows/send.staging.json"
       ],
-      "hash": "796e403ee23aea5a0154c98513e3d4980f31b53542db82c0ca61d40422babd72",
+      "hash": "2f54d59716a713b7fe4b87a78283863f3b23bf19efca5aaed84ea1025cb59129",
       "kit_version": "0.1.0"
     },
     "design": {
@@ -42,7 +42,7 @@
       "kit_version": "0.1.0"
     },
     "guardrails": {
-      "at": "2026-12-09T12:04:32+00:00",
+      "at": "2026-12-09T12:48:32+00:00",
       "files": [
         "spec/cases.jsonl",
         "workflows/errors.staging.json",
@@ -50,7 +50,7 @@
         "workflows/review.staging.json",
         "workflows/send.staging.json"
       ],
-      "hash": "1d2499d07d918536d423648334f8ee7a3b1800111396fd365fd46f0804e0c36c",
+      "hash": "e702066e3236d5aee4ab36115048c8d69f1eab36fddc214f9579f196d52b0fd9",
       "kit_version": "0.1.0"
     },
     "spec": {
