@@ -1,0 +1,421 @@
+{
+  "name": "02 reactivation-agent - review",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Review: a held slot becomes a booking only when a person approves\nThe link from the Telegram alert opens the page (hold id + random token). Approve → booked, slot taken, a confirmation draft in Gmail for the person to send. Decline → released, the lead goes to staff.",
+        "height": 640,
+        "width": 1800,
+        "color": 7
+      },
+      "name": "note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        60
+      ],
+      "id": "081c0920-6e82-56ef-bbd4-80640f72af2a"
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "reactivation-agent-review",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "review page webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "id": "5f87e9ec-c59f-5825-a33c-7140c1072785",
+      "webhookId": "ra-review-get"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select hold_for_review($1::bigint, $2) as r",
+        "options": {
+          "queryReplacement": "={{ [ /^\\d+$/.test(String($json.query.hold || '')) ? $json.query.hold : '0', String($json.query.t || '') ] }}"
+        }
+      },
+      "name": "find hold",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        460,
+        300
+      ],
+      "id": "504e8218-08cb-59f2-ae2a-058efd91b78c",
+      "credentials": {
+        "postgres": {
+          "id": "ALjuNjQjTacdgnQz",
+          "name": "Postgres - reactivation live"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Review page (GET): what a person checks before turning a hold into a booking. The link's key is the\n// hold id AND its random token. No customer email text is shown, only the slot and the summary.\nconst h = $json.r;\nconst q = $('review page webhook').first().json.query || {};\nconst esc = s => String(s == null ? '' : s).replace(/[&<>\"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nlet html;\nif (!h) html = '<p>This review link is not valid.</p>';\nelse if (h.status !== 'active') html = '<p>This hold is already <b>' + esc(h.status) + '</b>. Nothing to do.</p>';\nelse html = '<h2>Trial slot held for ' + esc(h.first_name) + ' (' + esc(h.lead_ref) + ')</h2>' +\n  '<p><b>' + esc(h.when) + '</b> · ' + esc(h.subject) + '</p><p>Held until ' + esc(h.expires_at) + '.</p>' +\n  (h.is_test ? '<p><i>Test lead: no confirmation draft will be made.</i></p>' : '') +\n  '<form method=\"post\"><input type=\"hidden\" name=\"hold\" value=\"' + esc(q.hold) + '\"><input type=\"hidden\" name=\"t\" value=\"' + esc(q.t) + '\">' +\n  '<button name=\"action\" value=\"approve\">Approve: book it and draft the confirmation</button> ' +\n  '<button name=\"action\" value=\"decline\">Decline: release it, I\\'ll handle this lead</button></form>';\nreturn [{ json: { html: '<!doctype html><meta charset=\"utf-8\"><title>Meridian: review a held slot</title><body style=\"font-family:sans-serif;max-width:40em;margin:2em auto\">' + html + '</body>' } }];\n"
+      },
+      "name": "review page",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        300
+      ],
+      "id": "729006e8-a018-5dbc-a9a7-6d1d8d90d72c"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "name": "respond page",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        900,
+        300
+      ],
+      "id": "48baf7b2-54a4-5303-b6b8-b37eab22a8f2"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reactivation-agent-review",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "decision webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        520
+      ],
+      "id": "4fc3d3a2-8005-56a6-bb83-e1602ca4c4d5",
+      "webhookId": "ra-review-post"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Review (POST): the person's choice. Nothing happens unless the hold id and token match (checked in SQL).\nconst b = $input.first().json.body || {};\nconst hold = String(b.hold || ''), t = String(b.t || ''), action = String(b.action || '');\nif (!/^\\d+$/.test(hold) || !/^[0-9a-f]{32}$/.test(t) || !['approve', 'decline'].includes(action))\n  return [{ json: { ok: false } }];\nreturn [{ json: { ok: true, hold, t, approve: action === 'approve', now: new Date().toISOString() } }];\n"
+      },
+      "name": "decide request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        520
+      ],
+      "id": "8f587dd9-433f-5c4c-a8c2-66042e74cd85"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        680,
+        520
+      ],
+      "id": "8ea7e512-0b28-5d7f-be11-94c0b033ab6f"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- idempotent: only an active hold changes (status guard in decide_hold), and only with its token\nselect case when exists (select 1 from hold where id = $1::bigint and review_token = $2) then decide_hold($1::bigint, $3::boolean, 'staff', $4::timestamptz) else json_build_object('ok', false, 'why', 'the link is not valid') end as r",
+        "options": {
+          "queryReplacement": "={{ [ $json.hold, $json.t, $json.approve, $json.now ] }}"
+        }
+      },
+      "name": "decide hold",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        900,
+        520
+      ],
+      "id": "48539131-6231-5929-ad15-c1336f0184d2",
+      "credentials": {
+        "postgres": {
+          "id": "ALjuNjQjTacdgnQz",
+          "name": "Postgres - reactivation live"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.r.ok && $json.r.approved && !$json.r.is_test }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "confirmation?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        520
+      ],
+      "id": "c8020bf8-0b8d-5aed-a0a0-9746f506e2b0"
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "Re: A quick check-in from Meridian Tutors",
+        "message": "={{ 'Hi ' + $json.r.first_name + ',\\n\\nYour free trial lesson is booked for ' + $json.r.when + '. We look forward to meeting you.\\n\\nMeridian Tutors' }}",
+        "options": {
+          "threadId": "={{ $json.r.thread_id || '' }}",
+          "sendTo": "={{ $json.r.to_email }}",
+          "replyTo": "={{ $json.r.reply_to || '' }}",
+          "fromAlias": "={{ $json.r.reply_to || '' }}"
+        }
+      },
+      "name": "confirmation draft",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1340,
+        440
+      ],
+      "id": "cf0df1cf-f29b-59f5-a6b8-f4cb82b43d85",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CJMeQj0HoOGHJp4E",
+          "name": "Gmail - drafts"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "webhookId": "168b83be-df10-443a-aca1-6f1ce6c9917d"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Review (POST): tell the person what happened. No customer text, only the slot.\nconst esc = s => String(s == null ? '' : s).replace(/[&<>\"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nlet msg;\nif (!$('decide hold').isExecuted) msg = 'This review link is not valid.';\nelse {\n  const r = $('decide hold').first().json.r;\n  if (!r.ok) msg = 'Nothing changed: ' + esc(r.why) + '.';\n  else if (r.approved) msg = 'Booked: ' + esc(r.when) + ' for ' + esc(r.first_name) + ' (' + esc(r.lead_ref) + '). ' +\n    (r.is_test ? 'Test lead: no draft made.' : 'A confirmation draft is in Gmail Drafts for you to check and send.');\n  else msg = 'Released. ' + esc(r.lead_ref) + ' is now with staff; no more automatic replies.';\n}\nreturn [{ json: { html: '<!doctype html><meta charset=\"utf-8\"><title>Meridian: review</title><body style=\"font-family:sans-serif;max-width:40em;margin:2em auto\"><p>' + msg + '</p></body>' } }];\n"
+      },
+      "name": "decision page",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        520
+      ],
+      "id": "e1dbbad2-cc69-5328-b087-ea19365ec67b"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "name": "respond decided",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1780,
+        520
+      ],
+      "id": "46d33908-ac3a-5bb7-803d-ece59fcb73db"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "review page webhook": {
+      "main": [
+        [
+          {
+            "node": "find hold",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "find hold": {
+      "main": [
+        [
+          {
+            "node": "review page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "review page": {
+      "main": [
+        [
+          {
+            "node": "respond page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "decision webhook": {
+      "main": [
+        [
+          {
+            "node": "decide request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "decide request": {
+      "main": [
+        [
+          {
+            "node": "valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "valid?": {
+      "main": [
+        [
+          {
+            "node": "decide hold",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "decision page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "decide hold": {
+      "main": [
+        [
+          {
+            "node": "confirmation?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "confirmation?": {
+      "main": [
+        [
+          {
+            "node": "confirmation draft",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "decision page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "confirmation draft": {
+      "main": [
+        [
+          {
+            "node": "decision page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "decision page": {
+      "main": [
+        [
+          {
+            "node": "respond decided",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "all",
+    "errorWorkflow": "9LrLG8D7xzgmS8ce"
+  },
+  "meta": null
+}
