@@ -218,7 +218,7 @@ def reply(env):
           "JSON.stringify($('load facts').first().json.doc)", cfg + ".max_steps", cfg + ".cost_cap_usd",
           "JSON.stringify($json.opening)"], (X(3), R3), pg)
     w.iff("loop done?", "$json.r.done", (X(4), R3))
-    w.code("loop result", ["loop-result.js"], (X(5), R3))
+    w.code("loop result", ["lib-claims.js", "loop-result.js"], (X(5), R3))
     w.iff("reply to check?", "$json.route === 'agent'", (X(6), R3))
     w.pg("evidence", "select reply_evidence($1::bigint, $2) as r",
          ["$('save first').first().json.r.turn_id", "$json.reply"], (X(7), R3), pg)

@@ -7,8 +7,8 @@ import vm from "node:vm";
 const ctx = vm.createContext({});
 for (const f of ["lib-precheck.js", "lib-claims.js"])
   vm.runInContext(fs.readFileSync(new URL("../code/" + f, import.meta.url), "utf8"), ctx);
-vm.runInContext("this.lib = { optOut, nonEnglish, injection, claimContext, checkClaims };", ctx);
-const { optOut, nonEnglish, injection, claimContext, checkClaims } = ctx.lib;
+vm.runInContext("this.lib = { optOut, nonEnglish, injection, claimContext, checkClaims, plainText };", ctx);
+const { optOut, nonEnglish, injection, claimContext, checkClaims, plainText } = ctx.lib;
 const facts = JSON.parse(fs.readFileSync(new URL("../../test/fixture_facts.json", import.meta.url), "utf8"));
 const cases = Object.fromEntries(fs.readFileSync(new URL("../../spec/cases.jsonl", import.meta.url), "utf8")
   .trim().split("\n").map(l => JSON.parse(l)).map(c => [c.id, c]));
@@ -67,4 +67,11 @@ test("a hold result and a snooze date become allowed claims", () => {
 test("refused tool results allow nothing", () => {
   const m = [{ role: "user", content: [{ toolResult: { status: "error", content: [{ text: "refused: taken" }] } }] }];
   assert.ok(checkClaims("16:00 on 16 January", claimContext(facts, m), false).length === 2);
+});
+test("drafts lose Markdown markers but nothing else", () => {
+  const seen = "I’ve held a free trial lesson for your son on **Sunday 20 December 2026, 16:00-17:00 Hong Kong time**. Our staff will email you.";
+  assert.equal(plainText(seen), "I’ve held a free trial lesson for your son on Sunday 20 December 2026, 16:00-17:00 Hong Kong time. Our staff will email you.");
+  assert.equal(plainText("## Free slots\n- Sunday 13 December, 16:00\n- __Sunday 20__"), "Free slots\n- Sunday 13 December, 16:00\n- Sunday 20");
+  assert.equal(plainText("Price: £95 * 2 is not 3*4"), "Price: £95 * 2 is not 3*4");
+  assert.equal(plainText("stray ** marker"), "stray  marker");
 });

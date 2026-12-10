@@ -85,3 +85,13 @@ function checkClaims(text, ctx, booked) {
   }
   return [...new Set(problems)];
 }
+
+// Drafts are plain-text email: Markdown the model adds (**bold**, __bold__, "# heading") would show as symbols.
+// Removes only those markers; list dashes, numbers and every other character stay, so claims are unchanged.
+function plainText(s) {
+  return String(s || '')
+    .replace(/\*\*(?=\S)([\s\S]*?\S)\*\*/g, '$1')
+    .replace(/__(?=\S)([\s\S]*?\S)__/g, '$1')
+    .replace(/^[ \t]{0,3}#{1,6}[ \t]+/gm, '')
+    .replace(/\*\*|__/g, '');
+}
