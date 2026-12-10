@@ -12,11 +12,12 @@ $$;
 
 revoke all on function is_reactivation_reply(text, text) from public;
 
-do $$ begin
-  if not exists (select 1 from pg_roles where rolname = 'reactivation_router') then
-    create role reactivation_router login;      -- password set outside this file (n8n credential only)
-  end if;
-end $$;
-grant connect on database reactivation_agent_staging to reactivation_router;
-grant usage on schema public to reactivation_router;
-grant execute on function is_reactivation_reply(text, text) to reactivation_router;
+-- The role: psql -v router=reactivation_router (staging) or reactivation_router_live (live). It must exist
+-- (created with a password outside this file; the password lives only in the n8n credential).
+\if :{?router}
+\else
+  \set router reactivation_router
+\endif
+select format('grant connect on database %I to %I', current_database(), :'router') \gexec
+select format('grant usage on schema public to %I', :'router') \gexec
+select format('grant execute on function is_reactivation_reply(text, text) to %I', :'router') \gexec

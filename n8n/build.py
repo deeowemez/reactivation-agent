@@ -20,6 +20,10 @@ CREDS = {
         "postgres": {"id": "RLTZJKwHFMBVywLI", "name": "Postgres - reactivation staging"},
         "facts": {"id": "17UcK35TXYgcMbEe", "name": "Postgres - reactivation facts staging"},
     },
+    "live": {
+        "postgres": {"id": "ALjuNjQjTacdgnQz", "name": "Postgres - reactivation live"},
+        "facts": {"id": "NnuBC6AqPNttbAqy", "name": "Postgres - reactivation facts live"},   # enquiry fact_set, read only
+    },
 }
 BEDROCK = {"httpHeaderAuth": {"id": "qFF4ammLMBPxCdpm", "name": "Bedrock - API key"}}
 GMAIL = {"gmailOAuth2": {"id": "CJMeQj0HoOGHJp4E", "name": "Gmail - drafts"}}
@@ -403,7 +407,7 @@ def errors(env):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--env", default="staging", choices=["staging"])
+    ap.add_argument("--env", default="staging", choices=["staging", "live"])
     a = ap.parse_args()
     out = HERE / "build"
     out.mkdir(exist_ok=True)

@@ -14,9 +14,20 @@ environments:
       facts: {id: 17UcK35TXYgcMbEe, name: Postgres - reactivation facts staging}   # enquiry_staging fact_set, read only
     workflows: {errors: YA3M6KT37VbGSzd3, reply: 6qrCS95FFuYvnwyD, send: fuiEqB05TzbMDafA, review: D2u3mNZ9VTUoLwa8}
   live:
-    webhook_url: https://n8n.example.com/webhook/reactivation-agent
+    webhook_url: http://127.0.0.1:5678/webhook/reactivation-agent   # Enquiry Desk's live Gmail adapter posts here
     database: reactivation_agent
-    workflows: {}
+    psql: docker exec -i n8n-stack-postgres-1 psql -U n8n -d reactivation_agent
+    credentials:
+      postgres: {id: ALjuNjQjTacdgnQz, name: Postgres - reactivation live}
+      facts: {id: NnuBC6AqPNttbAqy, name: Postgres - reactivation facts live}   # enquiry fact_set, read only
+    workflows: {errors: 9LrLG8D7xzgmS8ce, reply: NJs7FjkXMRwxsdF0, send: RsUVe1hmTn86tzO5, review: AHibaXBS4DeSEMjP}
+
+# How live differs from staging. Live workflows were created once from `n8n/build.py --env live` (switched off);
+# after that every live change is `flow promote <role>`: existing live nodes keep their credentials (both are
+# n8n type postgres, so the facts node keeps its own), webhook paths and webhook ids, and config keeps these.
+promote:
+  keep_live_assignments:
+    - {node: config, names: [staging, review_url]}
 
 models:
   default:
