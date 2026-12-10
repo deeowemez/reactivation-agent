@@ -43,7 +43,7 @@
       "kit_version": "0.1.0"
     },
     "evals": {
-      "at": "2026-12-09T14:54:25+00:00",
+      "at": "2026-12-10T05:23:48+00:00",
       "files": [
         "spec/cases.jsonl",
         "spec/heldout.jsonl",
@@ -53,11 +53,11 @@
         "workflows/review.staging.json",
         "workflows/send.staging.json"
       ],
-      "hash": "25cb37d5f40325c5d711d35319bfcff844c3bb982fafb8bdc30538ea8c0cf08c",
+      "hash": "0710c4a6b53bcef93b619c4307bf60e15c81ecad5cb8ed14382949f6652172e1",
       "kit_version": "0.1.0"
     },
     "guardrails": {
-      "at": "2026-12-09T15:29:40+00:00",
+      "at": "2026-12-10T05:01:57+00:00",
       "files": [
         "spec/cases.jsonl",
         "workflows/errors.staging.json",
@@ -65,18 +65,28 @@
         "workflows/review.staging.json",
         "workflows/send.staging.json"
       ],
-      "hash": "488ad70cb312f539bf34effac73893c7eed893bc9518ebe12a977ea08c3f3eb6",
+      "hash": "3a17d68c4f9c7b222d764b9347114505f7a4df17231079dd625129f3c209727e",
+      "kit_version": "0.1.0"
+    },
+    "handoff": {
+      "at": "2026-12-10T05:24:27+00:00",
+      "files": [
+        "README.md",
+        "WALKTHROUGH.md"
+      ],
+      "hash": "a38f10c719466de606712e9adad7980fb22d3d7df1c0c2b47966c47b18f936a1",
       "kit_version": "0.1.0"
     },
     "ship": {
-      "at": "2026-12-09T14:54:42+00:00",
+      "at": "2026-12-10T05:23:49+00:00",
       "files": [
+        ".github/workflows/ci.yml",
         "workflows/errors.staging.json",
         "workflows/reply.staging.json",
         "workflows/review.staging.json",
         "workflows/send.staging.json"
       ],
-      "hash": "ec4af5a8cc51a18abc2d8833144dbdf49df62b225edaf88650e1f2b6ecafcf03",
+      "hash": "6a34ee09561437321dca05a5ee7a6af9a5975c13ec16dea13dc9f5c1146fb9f8",
       "kit_version": "0.1.0"
     },
     "spec": {
